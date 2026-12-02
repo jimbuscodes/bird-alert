@@ -28,7 +28,7 @@ export default function HomeScreen() {
         >
           <ThemedView style={styles.heroSection}>
             <ThemedText type="title" style={styles.title}>
-              Bird Alert
+              Bird Alert 🦜
             </ThemedText>
           </ThemedView>
           <View style={styles.loginContainer}>
@@ -94,6 +94,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     fontStyle: 'italic',
     textDecorationLine: 'underline',
+    textDecorationColor: '#3b2603',
   },
   loginContainer: {
     flex: 1,
