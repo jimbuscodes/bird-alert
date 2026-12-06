@@ -2,9 +2,9 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 import { initializeApp } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
+import { createUserWithEmailAndPassword, getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, type User } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -63,8 +63,46 @@ export default function HomeScreen() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [user, setUser] = useState(null);
-  
+  const [user, setUser] = useState<User | null>(null);
+
+  useEffect(() => {
+    const unSubscribe = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser);
+    });
+
+    return () => {
+      unSubscribe();
+    };
+  }, []);
+
+  const handleLogin = async () => {
+    try{
+      await signInWithEmailAndPassword(auth, email, password);
+      setEmail('');
+      setPassword('');
+    } catch (error) {
+      console.error('Error signing in:', error);
+    }
+  }
+
+  const handleSignUp = async () => {
+    try {
+      await createUserWithEmailAndPassword(auth, email, password);
+    } catch (error) {
+      console.error('Error signing up:', error);
+    }
+  }
+
+  const handleLogout = async () => {
+    try{
+      await signOut(auth);
+      setEmail('');
+      setPassword('');
+    } catch (error) {
+      console.error('Error signing out:', error);
+    }
+  }
+
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -85,12 +123,16 @@ export default function HomeScreen() {
               placeholder="Enter your email"
               placeholderTextColor="#667365"
               style={styles.loginInput}
+              value={email}
+              onChangeText={setEmail}
             />
             <TextInput
               placeholder="Enter your password"
               placeholderTextColor="#667365"
               secureTextEntry
               style={styles.loginInput}
+              value={password}
+              onChangeText={setPassword}
             />
             <Pressable style={styles.loginButton}>
               <Text style={styles.loginButtonText}>Login</Text>
