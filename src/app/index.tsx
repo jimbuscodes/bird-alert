@@ -59,94 +59,6 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
-export default function HomeScreen() {
-
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [user, setUser] = useState<User | null>(null);
-
-  useEffect(() => {
-    const unSubscribe = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
-    });
-
-    return () => {
-      unSubscribe();
-    };
-  }, []);
-
-  const handleLogin = async () => {
-    try{
-      await signInWithEmailAndPassword(auth, email, password);
-      setEmail('');
-      setPassword('');
-    } catch (error) {
-      console.error('Error signing in:', error);
-    }
-  }
-
-  const handleSignUp = async () => {
-    try {
-      await createUserWithEmailAndPassword(auth, email, password);
-    } catch (error) {
-      console.error('Error signing up:', error);
-    }
-  }
-
-  const handleLogout = async () => {
-    try{
-      await signOut(auth);
-      setEmail('');
-      setPassword('');
-    } catch (error) {
-      console.error('Error signing out:', error);
-    }
-  }
-
-  return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      style={styles.keyboardAvoidingView}
-    >
-      <SafeAreaView style={styles.safeArea}>
-        <ScrollView
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-        >
-          <ThemedView style={styles.heroSection}>
-            <ThemedText type="title" style={styles.title}>
-              Bird Alert 🦜
-            </ThemedText>
-          </ThemedView>
-          <View style={styles.loginContainer}>
-            <TextInput
-              placeholder="Enter your email"
-              placeholderTextColor="#667365"
-              style={styles.loginInput}
-              value={email}
-              onChangeText={setEmail}
-            />
-            <TextInput
-              placeholder="Enter your password"
-              placeholderTextColor="#667365"
-              secureTextEntry
-              style={styles.loginInput}
-              value={password}
-              onChangeText={setPassword}
-            />
-            <Pressable style={styles.loginButton}>
-              <Text style={styles.loginButtonText}>Login</Text>
-            </Pressable>
-            <Pressable style={styles.signupButton}>
-              <Text style={styles.signupButtonText}>Sign Up</Text>
-            </Pressable>
-          </View>
-        </ScrollView>
-      </SafeAreaView>
-    </KeyboardAvoidingView>
-  );
-}
-
 const styles = StyleSheet.create({
   keyboardAvoidingView: {
     flex: 1,
@@ -226,5 +138,103 @@ const styles = StyleSheet.create({
     color: '#203E32',
     textAlign: 'center',
   },
-
 });
+
+export default function HomeScreen() {
+
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [user, setUser] = useState<User | null>(null);
+
+  useEffect(() => {
+    const unSubscribe = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser);
+    });
+
+    return () => {
+      unSubscribe();
+    };
+  }, []);
+
+  const handleLogin = async () => {
+    try{
+      await signInWithEmailAndPassword(auth, email, password);
+      setEmail('');
+      setPassword('');
+    } catch (error) {
+      console.error('Error signing in:', error);
+    }
+  }
+
+  const handleSignUp = async () => {
+    try {
+      await createUserWithEmailAndPassword(auth, email, password);
+    } catch (error) {
+      console.error('Error signing up:', error);
+    }
+  }
+
+  const handleLogout = async () => {
+    try{
+      await signOut(auth);
+      setEmail('');
+      setPassword('');
+    } catch (error) {
+      console.error('Error signing out:', error);
+    }
+  }
+
+  if (!user) {
+    return (
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={styles.keyboardAvoidingView}
+      >
+      <SafeAreaView style={styles.safeArea}>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+        >
+          <ThemedView style={styles.heroSection}>
+            <ThemedText type="title" style={styles.title}>
+              Bird Alert 🦜
+            </ThemedText>
+          </ThemedView>
+          <View style={styles.loginContainer}>
+            <TextInput
+              placeholder="Enter your email"
+              placeholderTextColor="#667365"
+              style={styles.loginInput}
+              value={email}
+              onChangeText={setEmail}
+            />
+            <TextInput
+              placeholder="Enter your password"
+              placeholderTextColor="#667365"
+              secureTextEntry
+              style={styles.loginInput}
+              value={password}
+              onChangeText={setPassword}
+            />
+            <Pressable style={styles.loginButton} onPress={handleLogin}>
+              <Text style={styles.loginButtonText}>Login</Text>
+            </Pressable>
+            <Pressable style={styles.signupButton} onPress={handleSignUp}>
+              <Text style={styles.signupButtonText}>Sign Up</Text>
+            </Pressable>
+          </View>
+        </ScrollView>
+      </SafeAreaView>
+    </KeyboardAvoidingView>
+  );
+}
+
+  return (
+    <SafeAreaView style={styles.safeArea}>
+      <Pressable style={styles.signupButton} onPress={handleLogout}>
+        <Text style={styles.signupButtonText}>Logout</Text>
+      </Pressable>
+    </SafeAreaView>
+
+  );
+}
