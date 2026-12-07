@@ -138,6 +138,20 @@ const styles = StyleSheet.create({
     color: '#203E32',
     textAlign: 'center',
   },
+  logoutButton: {
+    width: 60,
+    height: 30,
+    backgroundColor: 'darkred',
+    borderRadius: 5,
+    marginBottom: Spacing.two,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginLeft: 50,
+  },
+  logoutButtonText: {
+    color: '#DCDDD2',
+    textAlign: 'center',
+  },
 });
 
 export default function HomeScreen() {
@@ -231,9 +245,14 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <Pressable style={styles.signupButton} onPress={handleLogout}>
-        <Text style={styles.signupButtonText}>Logout</Text>
+      <View style={styles.heroSection}>
+        <ThemedText type="title" style={styles.title}>
+          Bird Alert 🦜
+        </ThemedText>
+      <Pressable style={styles.logoutButton} onPress={handleLogout}>
+        <Text style={styles.logoutButtonText}>Logout</Text>
       </Pressable>
+      </View>
     </SafeAreaView>
 
   );
