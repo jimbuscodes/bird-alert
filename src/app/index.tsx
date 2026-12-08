@@ -2,6 +2,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 import * as ImagePicker from 'expo-image-picker';
+import * as Location from 'expo-location';
 import {
   createBird,
   firebaseErrorDetails,
@@ -102,6 +103,18 @@ function locationFromExif(exif: Record<string, unknown> | null | undefined) {
   return `${latitude.toFixed(4)}°, ${longitude.toFixed(4)}°`;
 }
 
+async function currentLocation() {
+  const permission = await Location.requestForegroundPermissionsAsync();
+  if (!permission.granted) {
+    return null;
+  }
+
+  const { coords } = await Location.getCurrentPositionAsync({
+    accuracy: Location.Accuracy.Balanced,
+  });
+  return `${coords.latitude.toFixed(4)}°, ${coords.longitude.toFixed(4)}°`;
+}
+
 export default function HomeScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -113,6 +126,7 @@ export default function HomeScreen() {
   const [description, setDescription] = useState('');
   const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [photoLocation, setPhotoLocation] = useState<string | null>(null);
+  const [isGettingLocation, setIsGettingLocation] = useState(false);
 
   useEffect(() => {
     const unsubscribe = observeAuth((currentUser) => {
@@ -142,6 +156,7 @@ export default function HomeScreen() {
     setDescription('');
     setPhotoUri(null);
     setPhotoLocation(null);
+    setIsGettingLocation(false);
   };
 
   const closeAddModal = () => {
@@ -171,8 +186,19 @@ export default function HomeScreen() {
       if (!result.canceled) {
         const photo = result.assets[0];
         const persistentPhotoUri = await persistPhoto(photo.uri);
+        const exifLocation = locationFromExif(photo.exif);
         setPhotoUri(persistentPhotoUri);
-        setPhotoLocation(locationFromExif(photo.exif));
+        setPhotoLocation(exifLocation);
+        setIsGettingLocation(true);
+
+        try {
+          setPhotoLocation((await currentLocation()) ?? exifLocation);
+        } catch (error) {
+          console.warn('Could not get current bird location:', error);
+          setPhotoLocation(exifLocation);
+        } finally {
+          setIsGettingLocation(false);
+        }
       }
     } catch (error) {
       console.error('Error taking bird photo:', error);
@@ -446,8 +472,10 @@ export default function HomeScreen() {
                   <Text style={styles.locationIcon}>⌖</Text>
                   <Text style={styles.locationText}>
                     {photoLocation
-                      ? `Photo location · ${photoLocation}`
-                      : 'No location data found in this photo'}
+                      ? `Location · ${photoLocation}`
+                      : isGettingLocation
+                        ? 'Getting GPS location…'
+                        : 'GPS location unavailable'}
                   </Text>
                 </View>
               ) : null}
