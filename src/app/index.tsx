@@ -12,10 +12,8 @@ import {
   signOutUser,
   signUp,
   subscribeToBirds,
-  updateBirdReaction,
   type Bird,
   type FirebaseUser,
-  type Reaction,
 } from '@/lib/firebase';
 import { useEffect, useState } from 'react';
 import {
@@ -231,19 +229,6 @@ export default function HomeScreen() {
     }
   };
 
-  const setReaction = async (bird: Bird, reaction: Exclude<Reaction, null>) => {
-    if (!user) {
-      return;
-    }
-
-    try {
-      await updateBirdReaction(user.uid, bird.id, bird.reaction, reaction);
-    } catch (error) {
-      console.error('Error updating bird reaction:', error);
-      Alert.alert('Could not update reaction', firebaseErrorDetails(error));
-    }
-  };
-
   const handleLogin = async () => {
     try {
       await signIn(email, password);
@@ -380,32 +365,6 @@ export default function HomeScreen() {
                   {item.description}
                 </Text>
               ) : null}
-              <View style={styles.reactionRow}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`Like ${item.title}`}
-                  accessibilityState={{ selected: item.reaction === 'like' }}
-                  onPress={() => setReaction(item, 'like')}
-                  style={[
-                    styles.reactionButton,
-                    item.reaction === 'like' && styles.reactionSelected,
-                  ]}
-                >
-                  <Text style={styles.reactionText}>👍</Text>
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`Dislike ${item.title}`}
-                  accessibilityState={{ selected: item.reaction === 'dislike' }}
-                  onPress={() => setReaction(item, 'dislike')}
-                  style={[
-                    styles.reactionButton,
-                    item.reaction === 'dislike' && styles.reactionSelected,
-                  ]}
-                >
-                  <Text style={styles.reactionText}>👎</Text>
-                </Pressable>
-              </View>
             </View>
           </View>
         )}
@@ -693,25 +652,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     lineHeight: 15,
     marginTop: 5,
-  },
-  reactionRow: {
-    flexDirection: 'row',
-    gap: Spacing.two,
-    marginTop: 10,
-  },
-  reactionButton: {
-    width: 38,
-    height: 32,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    borderRadius: 11,
-  },
-  reactionSelected: {
-    backgroundColor: colors.white,
-  },
-  reactionText: {
-    fontSize: 16,
   },
   emptyState: {
     flex: 1,

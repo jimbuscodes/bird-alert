@@ -9,7 +9,6 @@ import {
   query,
   setDoc,
   Timestamp,
-  updateDoc,
   type DocumentData,
   type QueryDocumentSnapshot,
   type Unsubscribe,
@@ -23,20 +22,17 @@ import {
   type User,
 } from 'firebase/auth';
 
-export type Reaction = 'like' | 'dislike' | null;
-
 export type Bird = {
   id: string;
   title: string;
   photoUri: string;
   location: string | null;
   description: string;
-  reaction: Reaction;
 };
 
 export type FirebaseUser = User;
 
-type NewBird = Omit<Bird, 'id' | 'photoUri' | 'reaction'> & {
+type NewBird = Omit<Bird, 'id' | 'photoUri'> & {
   photoUri: string;
 };
 
@@ -74,14 +70,12 @@ const db = getFirestore(app);
 
 function parseBird(snapshot: QueryDocumentSnapshot<DocumentData>): Bird {
   const data = snapshot.data();
-  const reaction = data.reaction;
   const photoUri = typeof data.photoUri === 'string' ? data.photoUri : data.photoUrl;
   if (
     typeof data.title !== 'string' ||
     typeof photoUri !== 'string' ||
     (data.location !== null && typeof data.location !== 'string') ||
-    typeof data.description !== 'string' ||
-    (reaction !== null && reaction !== 'like' && reaction !== 'dislike')
+    typeof data.description !== 'string'
   ) {
     throw new Error(`Invalid bird document: ${snapshot.id}`);
   }
@@ -92,7 +86,6 @@ function parseBird(snapshot: QueryDocumentSnapshot<DocumentData>): Bird {
     photoUri,
     location: data.location,
     description: data.description,
-    reaction,
   };
 }
 
@@ -172,7 +165,6 @@ export async function createBird(user: FirebaseUser, input: NewBird) {
       photoUri: input.photoUri,
       location: input.location,
       description,
-      reaction: null,
       createdAt: Timestamp.now(),
     });
   } catch (error) {
@@ -189,17 +181,6 @@ export async function createBird(user: FirebaseUser, input: NewBird) {
     }
     throw error;
   }
-}
-
-export function updateBirdReaction(
-  userId: string,
-  birdId: string,
-  currentReaction: Reaction,
-  reaction: Exclude<Reaction, null>,
-) {
-  return updateDoc(doc(db, 'users', userId, 'birds', birdId), {
-    reaction: currentReaction === reaction ? null : reaction,
-  });
 }
 
 export function firebaseErrorDetails(error: unknown) {
