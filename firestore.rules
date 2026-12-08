@@ -1,0 +1,50 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    function validReaction(reaction) {
+      return reaction == null || reaction == 'like' || reaction == 'dislike';
+    }
+
+    function validBird() {
+      let data = request.resource.data;
+      return data.keys().hasAll([
+          'title',
+          'photoUri',
+          'location',
+          'description',
+          'reaction',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'title',
+          'photoUri',
+          'location',
+          'description',
+          'reaction',
+          'createdAt'
+        ])
+        && data.title is string
+        && data.title.size() > 0
+        && data.title.size() <= 60
+        && data.photoUri is string
+        && (data.location is string || data.location == null)
+        && data.description is string
+        && data.description.size() <= 240
+        && validReaction(data.reaction)
+        && data.createdAt is timestamp;
+    }
+
+    match /users/{userId}/birds/{birdId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && validBird();
+      allow update: if isOwner(userId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reaction'])
+        && validReaction(request.resource.data.reaction);
+    }
+  }
+}
