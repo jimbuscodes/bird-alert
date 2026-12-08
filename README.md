@@ -1,56 +1,72 @@
-# Welcome to your Expo app 👋
+# Bird Alert
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Bird Alert is a mobile-first bird sighting journal built with Expo, React Native, and Firebase. Sign in to record sightings, browse your recent entries, and react to birds in your journal.
 
-## Get started
+## Features
 
-1. Install dependencies
+- Create an account or log in with email and password.
+- Take a bird photo with your device camera and add a name and optional notes.
+- Show location coordinates when they are available in the photo's EXIF metadata.
+- View recent sightings and like or dislike each bird.
+- Save sighting data in Cloud Firestore. Photos are copied to the app's local document storage.
 
-   ```bash
-   npm install
+## Requirements
+
+- Node.js and npm
+- A Firebase project with Email/Password authentication enabled and Cloud Firestore set up
+
+## Setup
+
+1. Install dependencies:
+
+   ```sh
+   npm ci
    ```
 
-2. Start the app
+2. Create your local Firebase environment file from the example:
 
-   ```bash
-   npx expo start
+   ```sh
+   cp .env.example .env
    ```
 
-In the output, you'll find options to open the app in a
+   In `.env`, replace the placeholder values with your Firebase web app configuration. The app requires all six values:
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+   - `EXPO_PUBLIC_FIREBASE_API_KEY`
+   - `EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN`
+   - `EXPO_PUBLIC_FIREBASE_PROJECT_ID`
+   - `EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`
+   - `EXPO_PUBLIC_FIREBASE_APP_ID`
+   - `EXPO_PUBLIC_FIREBASE_MEASUREMENT_ID`
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+   These `EXPO_PUBLIC_` values are included in the client app; do not put private credentials or server secrets in them.
 
-## Get a fresh project
+3. Configure Firestore security rules using [`firestore.rules`](./firestore.rules). The rules scope access to each signed-in user's `users/{userId}/birds` collection. To deploy them with the Firebase CLI, select your Firebase project and run:
 
-When you're ready, run:
+   ```sh
+   firebase deploy --only firestore:rules
+   ```
 
-```bash
-npm run reset-project
+## Run the app
+
+Start the Expo development server:
+
+```sh
+npm start
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Or launch a platform directly:
 
-### Other setup steps
+```sh
+npm run android
+npm run ios
+npm run web
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+The app requests camera access when you take a photo. Camera functionality requires a supported device or simulator.
 
-## Learn more
+## Development
 
-To learn more about developing your project with Expo, look at the following resources:
+- `npm run lint` — run Expo's lint command.
+- `npx tsc --noEmit` — check TypeScript types.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+The app uses Expo Router; its screen and root layout are in [`src/app`](./src/app/).
