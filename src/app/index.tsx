@@ -7,6 +7,7 @@ import { getFirestore } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 import {
   KeyboardAvoidingView,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -244,16 +245,18 @@ export default function HomeScreen() {
 }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <View style={styles.heroSection}>
-        <ThemedText type="title" style={styles.title}>
-          Bird Alert 🦜
-        </ThemedText>
-      <Pressable style={styles.logoutButton} onPress={handleLogout}>
-        <Text style={styles.logoutButtonText}>Logout</Text>
-      </Pressable>
-      </View>
-    </SafeAreaView>
-
+    <>
+      <SafeAreaView style={styles.safeArea}>
+        <View style={styles.heroSection}>
+          <ThemedText type="title" style={styles.title}>
+            Bird Alert 🦜
+          </ThemedText>
+          <Pressable style={styles.logoutButton} onPress={handleLogout}>
+            <Text style={styles.logoutButtonText}>Logout</Text>
+          </Pressable>
+        </View>
+      </SafeAreaView>
+      <Modal visible={modalVisible} transparent animationType="fade" onRequestClose={closeModal} />
+    </>
   );
 }
