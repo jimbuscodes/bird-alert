@@ -1,4 +1,5 @@
 import type { Bird } from '@/lib/firebase';
+import { Link } from 'expo-router';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 type BirdCardProps = {
@@ -9,8 +10,30 @@ type BirdCardProps = {
 export function BirdCard({ bird, onToggleFavorite }: BirdCardProps) {
   return (
     <View style={styles.card}>
-      <Image source={{ uri: bird.photoUri }} style={styles.photo} />
-      <View style={styles.shade} />
+      <Link
+        href={{ pathname: '/birds/[id]', params: { id: bird.id } }}
+        asChild
+      >
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`View details for ${bird.title}`}
+          style={styles.cardLink}
+        >
+          <Image source={{ uri: bird.photoUri }} style={styles.photo} />
+          <View style={styles.shade} />
+          <View style={styles.info}>
+            <Text numberOfLines={1} style={styles.name}>{bird.title}</Text>
+            <Text numberOfLines={1} style={styles.location}>
+              {bird.location ? `⌖  ${bird.location}` : '⌖  Location unavailable'}
+            </Text>
+            {bird.description ? (
+              <Text numberOfLines={2} style={styles.description}>
+                {bird.description}
+              </Text>
+            ) : null}
+          </View>
+        </Pressable>
+      </Link>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={
@@ -24,17 +47,6 @@ export function BirdCard({ bird, onToggleFavorite }: BirdCardProps) {
       >
         <Text style={styles.favoriteIcon}>{bird.isFavorite ? '★' : '☆'}</Text>
       </Pressable>
-      <View style={styles.info}>
-        <Text numberOfLines={1} style={styles.name}>{bird.title}</Text>
-        <Text numberOfLines={1} style={styles.location}>
-          {bird.location ? `⌖  ${bird.location}` : '⌖  Location unavailable'}
-        </Text>
-        {bird.description ? (
-          <Text numberOfLines={2} style={styles.description}>
-            {bird.description}
-          </Text>
-        ) : null}
-      </View>
     </View>
   );
 }
@@ -46,6 +58,9 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     borderRadius: 20,
     backgroundColor: '#355746',
+  },
+  cardLink: {
+    flex: 1,
   },
   photo: {
     ...StyleSheet.absoluteFill,

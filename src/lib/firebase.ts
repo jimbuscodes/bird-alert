@@ -70,8 +70,7 @@ const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
-function parseBird(snapshot: QueryDocumentSnapshot<DocumentData>): Bird {
-  const data = snapshot.data();
+function parseBirdData(id: string, data: DocumentData): Bird {
   const photoUri = typeof data.photoUri === 'string' ? data.photoUri : data.photoUrl;
   const isFavorite = data.isFavorite === undefined ? false : data.isFavorite;
   if (
@@ -81,17 +80,21 @@ function parseBird(snapshot: QueryDocumentSnapshot<DocumentData>): Bird {
     typeof data.description !== 'string' ||
     typeof isFavorite !== 'boolean'
   ) {
-    throw new Error(`Invalid bird document: ${snapshot.id}`);
+    throw new Error(`Invalid bird document: ${id}`);
   }
 
   return {
-    id: snapshot.id,
+    id,
     title: data.title,
     photoUri,
     location: data.location,
     description: data.description,
     isFavorite,
   };
+}
+
+function parseBird(snapshot: QueryDocumentSnapshot<DocumentData>): Bird {
+  return parseBirdData(snapshot.id, snapshot.data());
 }
 
 export function observeAuth(callback: (user: FirebaseUser | null) => void) {
@@ -125,6 +128,30 @@ export function subscribeToBirds(
     (snapshot) => {
       try {
         onBirds(snapshot.docs.map(parseBird));
+      } catch (error) {
+        onError(error);
+      }
+    },
+    onError,
+  );
+}
+
+export function subscribeToBird(
+  userId: string,
+  birdId: string,
+  onBird: (bird: Bird | null) => void,
+  onError: (error: unknown) => void,
+): Unsubscribe {
+  return onSnapshot(
+    doc(db, 'users', userId, 'birds', birdId),
+    (snapshot) => {
+      if (!snapshot.exists()) {
+        onBird(null);
+        return;
+      }
+
+      try {
+        onBird(parseBirdData(snapshot.id, snapshot.data()));
       } catch (error) {
         onError(error);
       }
