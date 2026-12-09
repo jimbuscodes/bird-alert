@@ -41,6 +41,7 @@ service cloud.firestore {
       allow update: if isOwner(userId)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isFavorite'])
         && request.resource.data.isFavorite is bool;
+      allow delete: if isOwner(userId);
     }
   }
 }

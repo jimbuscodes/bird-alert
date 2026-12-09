@@ -2,6 +2,7 @@ import { Directory, File, Paths } from 'expo-file-system';
 import { getApp, getApps, initializeApp } from 'firebase/app';
 import {
   collection,
+  deleteDoc,
   doc,
   getFirestore,
   onSnapshot,
@@ -218,6 +219,34 @@ export async function createBird(user: FirebaseUser, input: NewBird) {
 
 export function updateBirdFavorite(userId: string, birdId: string, isFavorite: boolean) {
   return updateDoc(doc(db, 'users', userId, 'birds', birdId), { isFavorite });
+}
+
+function deleteLocalBirdPhoto(photoUri: string) {
+  const directoryUri = new Directory(Paths.document, 'bird-photos').uri.replace(/\/+$/, '');
+  const photoPrefix = `${directoryUri}/`;
+  if (!photoUri.startsWith(photoPrefix)) {
+    return;
+  }
+
+  const fileName = photoUri.slice(photoPrefix.length);
+  if (!fileName || fileName.includes('/')) {
+    return;
+  }
+
+  const photoFile = new File(photoUri);
+  if (photoFile.exists) {
+    photoFile.delete();
+  }
+}
+
+export async function deleteBird(userId: string, bird: Bird) {
+  await deleteDoc(doc(db, 'users', userId, 'birds', bird.id));
+
+  try {
+    deleteLocalBirdPhoto(bird.photoUri);
+  } catch (error) {
+    console.warn('Bird sighting deleted, but its local photo could not be removed:', error);
+  }
 }
 
 export function firebaseErrorDetails(error: unknown) {

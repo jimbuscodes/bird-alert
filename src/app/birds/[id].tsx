@@ -1,5 +1,6 @@
 import { Spacing } from '@/constants/theme';
 import {
+  deleteBird,
   firebaseErrorDetails,
   observeAuth,
   subscribeToBird,
@@ -35,6 +36,7 @@ export default function BirdDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [auth, setAuth] = useState<AuthState>({ isReady: false, user: null });
   const [birdSnapshot, setBirdSnapshot] = useState<BirdSnapshot | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
     return observeAuth((user) => {
@@ -85,10 +87,50 @@ export default function BirdDetailsScreen() {
     }
   };
 
-  if (isLoading) {
+  const removeBird = async () => {
+    if (!auth.user || !bird || isDeleting) {
+      return;
+    }
+
+    setIsDeleting(true);
+    try {
+      await deleteBird(auth.user.uid, bird);
+      router.back();
+    } catch (error) {
+      console.error('Error deleting bird sighting:', error);
+      Alert.alert('Could not delete bird', firebaseErrorDetails(error));
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const confirmDelete = () => {
+    if (!bird || isDeleting) {
+      return;
+    }
+
+    Alert.alert(
+      'Delete this sighting?',
+      `${bird.title} will be permanently removed from your journal.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => {
+            void removeBird();
+          },
+        },
+      ],
+    );
+  };
+
+  if (isLoading || isDeleting) {
     return (
       <SafeAreaView style={styles.safeArea}>
-        <Text style={styles.statusText}>Loading bird details…</Text>
+        <Text style={styles.statusText}>
+          {isDeleting ? 'Deleting sighting…' : 'Loading bird details…'}
+        </Text>
       </SafeAreaView>
     );
   }
@@ -147,6 +189,7 @@ export default function BirdDetailsScreen() {
               }
               accessibilityState={{ selected: bird.isFavorite }}
               onPress={toggleFavorite}
+              disabled={isDeleting}
               style={styles.favoriteButton}
             >
               <Text style={styles.favoriteButtonText}>
@@ -168,6 +211,17 @@ export default function BirdDetailsScreen() {
               <Text style={styles.fieldValue}>{bird.description}</Text>
             </View>
           ) : null}
+
+          <Pressable
+            accessibilityRole="button"
+            disabled={isDeleting}
+            onPress={confirmDelete}
+            style={[styles.deleteButton, isDeleting && styles.deleteButtonDisabled]}
+          >
+            <Text style={styles.deleteButtonText}>
+              {isDeleting ? 'Deleting sighting…' : 'Delete sighting'}
+            </Text>
+          </Pressable>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -181,6 +235,7 @@ const colors = {
   muted: '#778276',
   paper: '#F6F5EE',
   white: '#FFFFFF',
+  danger: '#A12A2A',
 };
 
 const styles = StyleSheet.create({
@@ -252,6 +307,21 @@ const styles = StyleSheet.create({
   favoriteButtonText: {
     color: colors.forest,
     fontSize: 13,
+    fontWeight: '700',
+  },
+  deleteButton: {
+    minHeight: 46,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 14,
+    backgroundColor: colors.danger,
+  },
+  deleteButtonDisabled: {
+    opacity: 0.6,
+  },
+  deleteButtonText: {
+    color: colors.white,
+    fontSize: 14,
     fontWeight: '700',
   },
   field: {
