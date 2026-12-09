@@ -35,12 +35,47 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    function validBirdUpdate() {
+      let changedKeys = request.resource.data.diff(resource.data).affectedKeys();
+      return changedKeys.hasOnly([
+          'isFavorite',
+          'title',
+          'location',
+          'description'
+        ])
+        && (
+          !changedKeys.hasAny(['isFavorite'])
+          || request.resource.data.isFavorite is bool
+        )
+        && (
+          !changedKeys.hasAny(['title'])
+          || (
+            request.resource.data.title is string
+            && request.resource.data.title.size() > 0
+            && request.resource.data.title.size() <= 60
+          )
+        )
+        && (
+          !changedKeys.hasAny(['location'])
+          || request.resource.data.location == null
+          || (
+            request.resource.data.location is string
+            && request.resource.data.location.size() <= 120
+          )
+        )
+        && (
+          !changedKeys.hasAny(['description'])
+          || (
+            request.resource.data.description is string
+            && request.resource.data.description.size() <= 240
+          )
+        );
+    }
+
     match /users/{userId}/birds/{birdId} {
       allow read: if isOwner(userId);
       allow create: if isOwner(userId) && validBird();
-      allow update: if isOwner(userId)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isFavorite'])
-        && request.resource.data.isFavorite is bool;
+      allow update: if isOwner(userId) && validBirdUpdate();
       allow delete: if isOwner(userId);
     }
   }

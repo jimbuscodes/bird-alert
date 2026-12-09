@@ -33,6 +33,8 @@ export type Bird = {
   isFavorite: boolean;
 };
 
+export type BirdEdits = Pick<Bird, 'title' | 'location' | 'description'>;
+
 export type FirebaseUser = User;
 
 type NewBird = Omit<Bird, 'id' | 'photoUri' | 'isFavorite'> & {
@@ -219,6 +221,28 @@ export async function createBird(user: FirebaseUser, input: NewBird) {
 
 export function updateBirdFavorite(userId: string, birdId: string, isFavorite: boolean) {
   return updateDoc(doc(db, 'users', userId, 'birds', birdId), { isFavorite });
+}
+
+export function updateBirdDetails(userId: string, birdId: string, edits: BirdEdits) {
+  const title = edits.title.trim();
+  const location = edits.location?.trim() || null;
+  const description = edits.description.trim();
+
+  if (title.length === 0 || title.length > 60) {
+    throw new Error('The bird name must be between 1 and 60 characters.');
+  }
+  if (location && location.length > 120) {
+    throw new Error('The location must be 120 characters or fewer.');
+  }
+  if (description.length > 240) {
+    throw new Error('The notes must be 240 characters or fewer.');
+  }
+
+  return updateDoc(doc(db, 'users', userId, 'birds', birdId), {
+    title,
+    location,
+    description,
+  });
 }
 
 function deleteLocalBirdPhoto(photoUri: string) {

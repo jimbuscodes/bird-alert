@@ -5,6 +5,7 @@ import {
   observeAuth,
   subscribeToBird,
   updateBirdFavorite,
+  updateBirdDetails,
   type Bird,
   type FirebaseUser,
 } from '@/lib/firebase';
@@ -13,10 +14,14 @@ import { useEffect, useState } from 'react';
 import {
   Alert,
   Image,
+  KeyboardAvoidingView,
+  Modal,
   Pressable,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -37,6 +42,11 @@ export default function BirdDetailsScreen() {
   const [auth, setAuth] = useState<AuthState>({ isReady: false, user: null });
   const [birdSnapshot, setBirdSnapshot] = useState<BirdSnapshot | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isEditModalVisible, setIsEditModalVisible] = useState(false);
+  const [isSavingEdits, setIsSavingEdits] = useState(false);
+  const [editedTitle, setEditedTitle] = useState('');
+  const [editedLocation, setEditedLocation] = useState('');
+  const [editedDescription, setEditedDescription] = useState('');
 
   useEffect(() => {
     return observeAuth((user) => {
@@ -75,7 +85,7 @@ export default function BirdDetailsScreen() {
       : null;
 
   const toggleFavorite = async () => {
-    if (!auth.user || !bird) {
+    if (!auth.user || !bird || isDeleting || isSavingEdits) {
       return;
     }
 
@@ -87,8 +97,46 @@ export default function BirdDetailsScreen() {
     }
   };
 
+  const openEditModal = () => {
+    if (!bird) {
+      return;
+    }
+
+    setEditedTitle(bird.title);
+    setEditedLocation(bird.location ?? '');
+    setEditedDescription(bird.description);
+    setIsEditModalVisible(true);
+  };
+
+  const closeEditModal = () => {
+    if (!isSavingEdits) {
+      setIsEditModalVisible(false);
+    }
+  };
+
+  const saveEdits = async () => {
+    if (!auth.user || !bird || isSavingEdits) {
+      return;
+    }
+
+    setIsSavingEdits(true);
+    try {
+      await updateBirdDetails(auth.user.uid, bird.id, {
+        title: editedTitle,
+        location: editedLocation,
+        description: editedDescription,
+      });
+      setIsEditModalVisible(false);
+    } catch (error) {
+      console.error('Error updating bird details:', error);
+      Alert.alert('Could not update bird', firebaseErrorDetails(error));
+    } finally {
+      setIsSavingEdits(false);
+    }
+  };
+
   const removeBird = async () => {
-    if (!auth.user || !bird || isDeleting) {
+    if (!auth.user || !bird || isDeleting || isSavingEdits) {
       return;
     }
 
@@ -105,7 +153,7 @@ export default function BirdDetailsScreen() {
   };
 
   const confirmDelete = () => {
-    if (!bird || isDeleting) {
+    if (!bird || isDeleting || isSavingEdits) {
       return;
     }
 
@@ -189,7 +237,7 @@ export default function BirdDetailsScreen() {
               }
               accessibilityState={{ selected: bird.isFavorite }}
               onPress={toggleFavorite}
-              disabled={isDeleting}
+              disabled={isDeleting || isSavingEdits}
               style={styles.favoriteButton}
             >
               <Text style={styles.favoriteButtonText}>
@@ -214,9 +262,21 @@ export default function BirdDetailsScreen() {
 
           <Pressable
             accessibilityRole="button"
-            disabled={isDeleting}
+            disabled={isDeleting || isSavingEdits}
+            onPress={openEditModal}
+            style={styles.editButton}
+          >
+            <Text style={styles.editButtonText}>Edit details</Text>
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="button"
+            disabled={isDeleting || isSavingEdits}
             onPress={confirmDelete}
-            style={[styles.deleteButton, isDeleting && styles.deleteButtonDisabled]}
+            style={[
+              styles.deleteButton,
+              (isDeleting || isSavingEdits) && styles.deleteButtonDisabled,
+            ]}
           >
             <Text style={styles.deleteButtonText}>
               {isDeleting ? 'Deleting sighting…' : 'Delete sighting'}
@@ -224,6 +284,118 @@ export default function BirdDetailsScreen() {
           </Pressable>
         </View>
       </ScrollView>
+
+      <Modal
+        visible={isEditModalVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={closeEditModal}
+      >
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={styles.modalBackdrop}
+        >
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Close edit bird form"
+            disabled={isSavingEdits}
+            onPress={closeEditModal}
+            style={styles.backdropDismiss}
+          />
+          <View style={styles.modalCard}>
+            <View style={styles.modalHandle} />
+            <View style={styles.modalHeader}>
+              <View>
+                <Text style={styles.eyebrow}>EDIT SIGHTING</Text>
+                <Text style={styles.modalTitle}>Update bird details</Text>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Close edit bird form"
+                disabled={isSavingEdits}
+                onPress={closeEditModal}
+                style={styles.closeButton}
+              >
+                <Text style={styles.closeButtonText}>×</Text>
+              </Pressable>
+            </View>
+            <ScrollView
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={styles.formContent}
+            >
+              <Text style={styles.fieldLabel}>BIRD NAME</Text>
+              <TextInput
+                accessibilityLabel="Bird name"
+                autoCapitalize="words"
+                editable={!isSavingEdits}
+                maxLength={60}
+                onChangeText={setEditedTitle}
+                placeholder="e.g. American robin"
+                placeholderTextColor={colors.muted}
+                returnKeyType="next"
+                style={styles.formInput}
+                value={editedTitle}
+              />
+
+              <Text style={styles.fieldLabel}>LOCATION</Text>
+              <TextInput
+                accessibilityLabel="Location"
+                editable={!isSavingEdits}
+                maxLength={120}
+                onChangeText={setEditedLocation}
+                placeholder="Coordinates or location note"
+                placeholderTextColor={colors.muted}
+                returnKeyType="next"
+                style={styles.formInput}
+                value={editedLocation}
+              />
+
+              <Text style={styles.fieldLabel}>NOTES</Text>
+              <TextInput
+                accessibilityLabel="Notes"
+                editable={!isSavingEdits}
+                maxLength={240}
+                multiline
+                onChangeText={setEditedDescription}
+                placeholder="What did you notice?"
+                placeholderTextColor={colors.muted}
+                style={[styles.formInput, styles.descriptionInput]}
+                textAlignVertical="top"
+                value={editedDescription}
+              />
+
+              <View style={styles.modalActions}>
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={isSavingEdits}
+                  onPress={closeEditModal}
+                  style={[styles.modalActionButton, styles.cancelButton]}
+                >
+                  <Text style={styles.cancelButtonText}>Cancel</Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{
+                    disabled: !editedTitle.trim() || isSavingEdits,
+                  }}
+                  disabled={!editedTitle.trim() || isSavingEdits}
+                  onPress={saveEdits}
+                  style={[
+                    styles.modalActionButton,
+                    styles.saveButton,
+                    (!editedTitle.trim() || isSavingEdits) && styles.disabledButton,
+                  ]}
+                >
+                  <Text style={styles.saveButtonText}>
+                    {isSavingEdits ? 'Saving…' : 'Save changes'}
+                  </Text>
+                </Pressable>
+              </View>
+            </ScrollView>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -235,6 +407,7 @@ const colors = {
   muted: '#778276',
   paper: '#F6F5EE',
   white: '#FFFFFF',
+  line: '#C4C8BB',
   danger: '#A12A2A',
 };
 
@@ -309,6 +482,18 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
   },
+  editButton: {
+    minHeight: 46,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 14,
+    backgroundColor: colors.forest,
+  },
+  editButtonText: {
+    color: colors.white,
+    fontSize: 14,
+    fontWeight: '700',
+  },
   deleteButton: {
     minHeight: 46,
     alignItems: 'center',
@@ -362,5 +547,106 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 21,
     textAlign: 'center',
+  },
+  modalBackdrop: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    backgroundColor: 'rgba(20, 32, 25, 0.45)',
+  },
+  backdropDismiss: {
+    ...StyleSheet.absoluteFill,
+  },
+  modalCard: {
+    maxHeight: '90%',
+    paddingHorizontal: Spacing.four,
+    paddingTop: Spacing.two,
+    paddingBottom: Spacing.four,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    backgroundColor: colors.background,
+  },
+  modalHandle: {
+    alignSelf: 'center',
+    width: 42,
+    height: 5,
+    marginBottom: Spacing.three,
+    borderRadius: 3,
+    backgroundColor: '#B5B9AC',
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.two,
+    marginBottom: Spacing.three,
+  },
+  modalTitle: {
+    color: colors.forest,
+    fontSize: 21,
+    fontWeight: '800',
+  },
+  closeButton: {
+    width: 38,
+    height: 38,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 19,
+    backgroundColor: colors.paper,
+  },
+  closeButtonText: {
+    color: colors.forest,
+    fontSize: 25,
+    lineHeight: 28,
+  },
+  formContent: {
+    gap: Spacing.two,
+    paddingBottom: Spacing.two,
+  },
+  formInput: {
+    minHeight: 50,
+    paddingHorizontal: Spacing.three,
+    color: colors.ink,
+    fontSize: 15,
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 14,
+  },
+  descriptionInput: {
+    minHeight: 96,
+    paddingTop: Spacing.three,
+  },
+  modalActions: {
+    flexDirection: 'row',
+    gap: Spacing.two,
+    marginTop: Spacing.two,
+  },
+  modalActionButton: {
+    flex: 1,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 14,
+  },
+  cancelButton: {
+    backgroundColor: colors.paper,
+    borderWidth: 1,
+    borderColor: colors.line,
+  },
+  cancelButtonText: {
+    color: colors.forest,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  saveButton: {
+    backgroundColor: colors.forest,
+  },
+  saveButtonText: {
+    color: colors.white,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  disabledButton: {
+    opacity: 0.45,
   },
 });
