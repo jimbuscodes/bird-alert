@@ -40,7 +40,6 @@ service cloud.firestore {
       return changedKeys.hasOnly([
           'isFavorite',
           'title',
-          'location',
           'description'
         ])
         && (
@@ -53,14 +52,6 @@ service cloud.firestore {
             request.resource.data.title is string
             && request.resource.data.title.size() > 0
             && request.resource.data.title.size() <= 60
-          )
-        )
-        && (
-          !changedKeys.hasAny(['location'])
-          || request.resource.data.location == null
-          || (
-            request.resource.data.location is string
-            && request.resource.data.location.size() <= 120
           )
         )
         && (

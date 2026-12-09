@@ -45,7 +45,6 @@ export default function BirdDetailsScreen() {
   const [isEditModalVisible, setIsEditModalVisible] = useState(false);
   const [isSavingEdits, setIsSavingEdits] = useState(false);
   const [editedTitle, setEditedTitle] = useState('');
-  const [editedLocation, setEditedLocation] = useState('');
   const [editedDescription, setEditedDescription] = useState('');
 
   useEffect(() => {
@@ -103,7 +102,6 @@ export default function BirdDetailsScreen() {
     }
 
     setEditedTitle(bird.title);
-    setEditedLocation(bird.location ?? '');
     setEditedDescription(bird.description);
     setIsEditModalVisible(true);
   };
@@ -123,7 +121,6 @@ export default function BirdDetailsScreen() {
     try {
       await updateBirdDetails(auth.user.uid, bird.id, {
         title: editedTitle,
-        location: editedLocation,
         description: editedDescription,
       });
       setIsEditModalVisible(false);
@@ -336,19 +333,6 @@ export default function BirdDetailsScreen() {
                 returnKeyType="next"
                 style={styles.formInput}
                 value={editedTitle}
-              />
-
-              <Text style={styles.fieldLabel}>LOCATION</Text>
-              <TextInput
-                accessibilityLabel="Location"
-                editable={!isSavingEdits}
-                maxLength={120}
-                onChangeText={setEditedLocation}
-                placeholder="Coordinates or location note"
-                placeholderTextColor={colors.muted}
-                returnKeyType="next"
-                style={styles.formInput}
-                value={editedLocation}
               />
 
               <Text style={styles.fieldLabel}>NOTES</Text>
