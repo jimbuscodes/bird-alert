@@ -13,6 +13,7 @@ service cloud.firestore {
           'photoUri',
           'location',
           'description',
+          'isFavorite',
           'createdAt'
         ])
         && data.keys().hasOnly([
@@ -20,6 +21,7 @@ service cloud.firestore {
           'photoUri',
           'location',
           'description',
+          'isFavorite',
           'createdAt'
         ])
         && data.title is string
@@ -29,12 +31,16 @@ service cloud.firestore {
         && (data.location is string || data.location == null)
         && data.description is string
         && data.description.size() <= 240
+        && data.isFavorite is bool
         && data.createdAt is timestamp;
     }
 
     match /users/{userId}/birds/{birdId} {
       allow read: if isOwner(userId);
       allow create: if isOwner(userId) && validBird();
+      allow update: if isOwner(userId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isFavorite'])
+        && request.resource.data.isFavorite is bool;
     }
   }
 }

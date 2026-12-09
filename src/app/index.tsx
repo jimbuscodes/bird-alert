@@ -1,8 +1,10 @@
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { BirdCard } from '@/components/bird-card';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
+import { Link } from 'expo-router';
 import {
   createBird,
   firebaseErrorDetails,
@@ -12,6 +14,7 @@ import {
   signOutUser,
   signUp,
   subscribeToBirds,
+  updateBirdFavorite,
   type Bird,
   type FirebaseUser,
 } from '@/lib/firebase';
@@ -229,6 +232,19 @@ export default function HomeScreen() {
     }
   };
 
+  const toggleFavorite = async (bird: Bird) => {
+    if (!user) {
+      return;
+    }
+
+    try {
+      await updateBirdFavorite(user.uid, bird.id, !bird.isFavorite);
+    } catch (error) {
+      console.error('Error updating bird favorite:', error);
+      Alert.alert('Could not update favorite', firebaseErrorDetails(error));
+    }
+  };
+
   const handleLogin = async () => {
     try {
       await signIn(email, password);
@@ -325,8 +341,17 @@ export default function HomeScreen() {
       </View>
 
       <View style={styles.sectionHeading}>
-        <Text style={styles.sectionTitle}>Recent sightings</Text>
-        <Text style={styles.countText}>{birds.length} {birds.length === 1 ? 'bird' : 'birds'}</Text>
+        <View>
+          <Text style={styles.sectionTitle}>Recent sightings</Text>
+          <Text style={styles.countText}>
+            {birds.length} {birds.length === 1 ? 'bird' : 'birds'}
+          </Text>
+        </View>
+        <Link href="/favorites" asChild>
+          <Pressable accessibilityRole="button" style={styles.favoritesLink}>
+            <Text style={styles.favoritesLinkText}>★ Favorites</Text>
+          </Pressable>
+        </Link>
       </View>
       <FlatList
         key="bird-grid"
@@ -352,21 +377,7 @@ export default function HomeScreen() {
           </View>
         }
         renderItem={({ item }) => (
-          <View style={styles.birdCard}>
-            <Image source={{ uri: item.photoUri }} style={styles.birdPhoto} />
-            <View style={styles.cardShade} />
-            <View style={styles.birdInfo}>
-              <Text numberOfLines={1} style={styles.birdName}>{item.title}</Text>
-              <Text numberOfLines={1} style={styles.birdLocation}>
-                {item.location ? `⌖  ${item.location}` : '⌖  Location not in photo'}
-              </Text>
-              {item.description ? (
-                <Text numberOfLines={2} style={styles.birdDescription}>
-                  {item.description}
-                </Text>
-              ) : null}
-            </View>
-          </View>
+          <BirdCard bird={item} onToggleFavorite={toggleFavorite} />
         )}
       />
       <Pressable style={styles.logoutButton} onPress={handleLogout}>
@@ -488,7 +499,6 @@ export default function HomeScreen() {
 const colors = {
   background: '#DCDDD2',
   forest: '#203E32',
-  forestLight: '#355746',
   ink: '#24352C',
   muted: '#778276',
   paper: '#F6F5EE',
@@ -593,7 +603,7 @@ const styles = StyleSheet.create({
   },
   sectionHeading: {
     flexDirection: 'row',
-    alignItems: 'baseline',
+    alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: Spacing.three,
   },
@@ -608,6 +618,19 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
   },
+  favoritesLink: {
+    minHeight: 40,
+    paddingHorizontal: Spacing.two,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.forest,
+    borderRadius: 12,
+  },
+  favoritesLinkText: {
+    color: colors.white,
+    fontSize: 13,
+    fontWeight: '700',
+  },
   gridContent: {
     flexGrow: 1,
     gap: Spacing.three,
@@ -615,43 +638,6 @@ const styles = StyleSheet.create({
   },
   gridRow: {
     gap: Spacing.three,
-  },
-  birdCard: {
-    flex: 1,
-    aspectRatio: 1,
-    overflow: 'hidden',
-    borderRadius: 20,
-    backgroundColor: colors.forestLight,
-  },
-  birdPhoto: {
-    ...StyleSheet.absoluteFill,
-    width: '100%',
-    height: '100%',
-  },
-  cardShade: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(17, 31, 24, 0.42)',
-  },
-  birdInfo: {
-    flex: 1,
-    justifyContent: 'flex-end',
-    padding: 14,
-  },
-  birdName: {
-    color: colors.white,
-    fontSize: 17,
-    fontWeight: '800',
-  },
-  birdLocation: {
-    color: '#E8E9DF',
-    fontSize: 11,
-    marginTop: 4,
-  },
-  birdDescription: {
-    color: colors.white,
-    fontSize: 11,
-    lineHeight: 15,
-    marginTop: 5,
   },
   emptyState: {
     flex: 1,

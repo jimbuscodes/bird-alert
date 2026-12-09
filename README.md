@@ -8,6 +8,7 @@ Bird Alert is a mobile-first bird sighting journal built with Expo, React Native
 - Take a bird photo with your device camera and add a name and optional notes.
 - Add current GPS coordinates to a sighting, with photo EXIF coordinates as a fallback.
 - Browse recent sightings in your field journal.
+- Favorite birds and view them together on the Favorites screen.
 - Save sighting data in Cloud Firestore. Photos are copied to the app's local document storage.
 
 ## Requirements

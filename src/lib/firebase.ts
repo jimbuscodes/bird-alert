@@ -9,6 +9,7 @@ import {
   query,
   setDoc,
   Timestamp,
+  updateDoc,
   type DocumentData,
   type QueryDocumentSnapshot,
   type Unsubscribe,
@@ -28,11 +29,12 @@ export type Bird = {
   photoUri: string;
   location: string | null;
   description: string;
+  isFavorite: boolean;
 };
 
 export type FirebaseUser = User;
 
-type NewBird = Omit<Bird, 'id' | 'photoUri'> & {
+type NewBird = Omit<Bird, 'id' | 'photoUri' | 'isFavorite'> & {
   photoUri: string;
 };
 
@@ -71,11 +73,13 @@ const db = getFirestore(app);
 function parseBird(snapshot: QueryDocumentSnapshot<DocumentData>): Bird {
   const data = snapshot.data();
   const photoUri = typeof data.photoUri === 'string' ? data.photoUri : data.photoUrl;
+  const isFavorite = data.isFavorite === undefined ? false : data.isFavorite;
   if (
     typeof data.title !== 'string' ||
     typeof photoUri !== 'string' ||
     (data.location !== null && typeof data.location !== 'string') ||
-    typeof data.description !== 'string'
+    typeof data.description !== 'string' ||
+    typeof isFavorite !== 'boolean'
   ) {
     throw new Error(`Invalid bird document: ${snapshot.id}`);
   }
@@ -86,6 +90,7 @@ function parseBird(snapshot: QueryDocumentSnapshot<DocumentData>): Bird {
     photoUri,
     location: data.location,
     description: data.description,
+    isFavorite,
   };
 }
 
@@ -165,6 +170,7 @@ export async function createBird(user: FirebaseUser, input: NewBird) {
       photoUri: input.photoUri,
       location: input.location,
       description,
+      isFavorite: false,
       createdAt: Timestamp.now(),
     });
   } catch (error) {
@@ -176,11 +182,15 @@ export async function createBird(user: FirebaseUser, input: NewBird) {
     ) {
       throw new Error(
         `Firestore denied this write for project ${firebaseConfig.projectId} at ${birdRef.path}. ` +
-          'Verify that the published rules use this path and that the signed-in user UID matches the path.',
+          'Verify the published rules match firestore.rules, use this path, and that the signed-in user UID matches the path.',
       );
     }
     throw error;
   }
+}
+
+export function updateBirdFavorite(userId: string, birdId: string, isFavorite: boolean) {
+  return updateDoc(doc(db, 'users', userId, 'birds', birdId), { isFavorite });
 }
 
 export function firebaseErrorDetails(error: unknown) {
