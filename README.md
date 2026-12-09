@@ -49,6 +49,17 @@ Bird Alert is a mobile-first bird sighting journal built with Expo, React Native
    firebase deploy --only firestore:rules
    ```
 
+   Each bird document must contain exactly these fields:
+
+   - `title`: non-empty string, up to 60 characters.
+   - `photoUri`: string containing the photo URI.
+   - `location`: a string or `null`.
+   - `description`: string, up to 240 characters. An empty string is allowed.
+   - `isFavorite`: boolean.
+   - `createdAt`: Firestore timestamp.
+
+   Firestore access is limited to the signed-in user whose UID matches the `{userId}` path segment. Existing documents can be read or deleted by that user. After creation, the rules allow only `isFavorite`, `title`, and `description` to change; `photoUri`, `location`, and `createdAt` are immutable. Keep the published rules in sync with [`firestore.rules`](./firestore.rules), or saves will be rejected.
+
 ## Run the app
 
 Start the Expo development server:
